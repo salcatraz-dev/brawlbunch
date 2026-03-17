@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Brawl Bunch">
+<title>Brawl Bunch</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@700;800;900&family=Bangers&display=swap" rel="stylesheet">
+<style>
+* { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+body { background:#1a1a2e; display:flex; justify-content:center; align-items:center; min-height:100vh; overflow:hidden; }
+#root { width:100vw; height:100vh; max-width:430px; max-height:932px; background:#FFFBF0; overflow:hidden; position:relative; }
+button { font-family:'Fredoka One',cursive; touch-action:manipulation; -webkit-appearance:none; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script type="text/babel">
+
+const { useState, useEffect, useCallback } = React;
+
+const HEROES = [
+  { id:1,  name:"Grunt",       cls:"warrior",   rarity:"Common",    power:70,  effect:"bonusNextToWizard", effectText:"+20 next to Wizard",  color:"#FF6B35", bg:"#FFE0D0" },
+  { id:2,  name:"Brickhouse",  cls:"warrior",   rarity:"Rare",      power:90,  effect:"blockNerfs",        effectText:"Blocks all nerfs",     color:"#FF6B35", bg:"#FFE0D0" },
+  { id:3,  name:"Tiny Tank",   cls:"warrior",   rarity:"Uncommon",  power:80,  effect:"doubleIfSolo",      effectText:"×2 if only Warrior",   color:"#FF6B35", bg:"#FFE0D0" },
+  { id:4,  name:"Knightmare",  cls:"warrior",   rarity:"Rare",      power:85,  effect:"copyHighest",       effectText:"Copies highest power", color:"#FF6B35", bg:"#FFE0D0" },
+  { id:5,  name:"Smashley",    cls:"warrior",   rarity:"Legendary", power:95,  effect:"addToAll50",        effectText:"+50 to ALL allies!",   color:"#FF6B35", bg:"#FFE0D0" },
+  { id:6,  name:"Wobblewick",  cls:"wizard",    rarity:"Common",    power:40,  effect:"x2Warriors",        effectText:"×2 all Warriors",      color:"#6c5ce7", bg:"#EDE0FF" },
+  { id:7,  name:"Zappina",     cls:"wizard",    rarity:"Uncommon",  power:55,  effect:"zapRight30",        effectText:"+30 to right ally",    color:"#6c5ce7", bg:"#EDE0FF" },
+  { id:8,  name:"Grandpa Boom",cls:"wizard",    rarity:"Uncommon",  power:50,  effect:"randomMult",        effectText:"Random ×3 or ×0.5!",   color:"#6c5ce7", bg:"#EDE0FF" },
+  { id:9,  name:"The Oracle",  cls:"wizard",    rarity:"Rare",      power:45,  effect:"oracle",            effectText:"Peek next 3 cards",    color:"#6c5ce7", bg:"#EDE0FF" },
+  { id:10, name:"Cosmicus",    cls:"wizard",    rarity:"Legendary", power:65,  effect:"x3Board",           effectText:"×3 ENTIRE BOARD!",     color:"#6c5ce7", bg:"#EDE0FF" },
+  { id:11, name:"Bonkers",     cls:"trickster", rarity:"Common",    power:0,   effect:"random1to100",      effectText:"Random 1-100 power!",  color:"#c8a800", bg:"#FFFACC" },
+  { id:12, name:"Swapper",     cls:"trickster", rarity:"Uncommon",  power:30,  effect:"swapTwo",           effectText:"Swaps 2 card powers",  color:"#c8a800", bg:"#FFFACC" },
+  { id:13, name:"Copycat",     cls:"trickster", rarity:"Uncommon",  power:0,   effect:"copyHighestCard",   effectText:"Becomes best card",    color:"#c8a800", bg:"#FFFACC" },
+  { id:14, name:"Doubloon",    cls:"trickster", rarity:"Rare",      power:60,  effect:"doubleSelfSteal20", effectText:"×2 self, steals 20",   color:"#c8a800", bg:"#FFFACC" },
+  { id:15, name:"Glitchy",     cls:"trickster", rarity:"Legendary", power:45,  effect:"rerollHand",        effectText:"REROLL entire hand!",  color:"#c8a800", bg:"#FFFACC" },
+  { id:16, name:"Bubbles",     cls:"healer",    rarity:"Common",    power:25,  effect:"addToAll15",        effectText:"+15 to every ally",    color:"#3d9e47", bg:"#DCFFDC" },
+  { id:17, name:"Chompy",      cls:"healer",    rarity:"Common",    power:35,  effect:"doubleHealers",     effectText:"×2 all Healers",       color:"#3d9e47", bg:"#DCFFDC" },
+  { id:18, name:"Prof Plus+",  cls:"healer",    rarity:"Uncommon",  power:30,  effect:"bonusPerRound",     effectText:"+10 per round done",   color:"#3d9e47", bg:"#DCFFDC" },
+  { id:19, name:"Sprout",      cls:"healer",    rarity:"Rare",      power:20,  effect:"growEachRound",     effectText:"Grows +5 each round",  color:"#3d9e47", bg:"#DCFFDC" },
+  { id:20, name:"Mama Bear",   cls:"healer",    rarity:"Legendary", power:55,  effect:"addToAll40",        effectText:"+40 to ALL allies!",   color:"#3d9e47", bg:"#DCFFDC" },
+];
+
+const EMOJI = { warrior:"⚔️", wizard:"🔮", trickster:"🃏", healer:"💚" };
+const RARITY_COLOR = { Common:"#888", Uncommon:"#4ADE80", Rare:"#60A5FA", Legendary:"#FFD93D" };
+const CLASS_COLOR  = { warrior:"#FF6B35", wizard:"#6c5ce7", trickster:"#c8a800", healer:"#3d9e47" };
+
+function weightedShuffle() {
+  const pool = [];
+  HEROES.forEach(h => {
+    const w = h.rarity==="Legendary"?2:h.rarity==="Rare"?6:h.rarity==="Uncommon"?12:20;
+    for(let i=0;i<w;i++) pool.push(h);
+  });
+  const seen=new Set(), result=[];
+  pool.sort(()=>Math.random()-0.5);
+  for(const h of pool){ if(!seen.has(h.id)){seen.add(h.id);result.push(h);if(result.length===5)break;} }
+  while(result.length<5){
+    const rem=HEROES.filter(h=>!seen.has(h.id));
+    if(!rem.length)break;
+    const p=rem[Math.floor(Math.random()*rem.length)];
+    seen.add(p.id);result.push(p);
+  }
+  return result;
+}
+
+function calcScore(selected, round) {
+  let powers={}, mult=1, combos=[];
+  selected.forEach(h => {
+    let p=h.power;
+    if(h.effect==="random1to100") p=Math.floor(Math.random()*100)+1;
+    if(h.effect==="bonusPerRound") p=h.power+10*(round-1);
+    if(h.effect==="growEachRound") p=h.power+5*(round-1);
+    powers[h.id]=p;
+  });
+  const maxP=Math.max(...Object.values(powers));
+  selected.forEach(h => {
+    switch(h.effect){
+      case "addToAll50": selected.forEach(c=>{if(c.id!==h.id) powers[c.id]=(powers[c.id]||0)+50;}); combos.push("💥 Smashley +50 to all!"); break;
+      case "addToAll40": selected.forEach(c=>{if(c.id!==h.id) powers[c.id]=(powers[c.id]||0)+40;}); combos.push("🐻 Mama Bear +40 to all!"); break;
+      case "addToAll15": selected.forEach(c=>{if(c.id!==h.id) powers[c.id]=(powers[c.id]||0)+15;}); combos.push("💚 Bubbles heals +15!"); break;
+      case "x3Board": mult*=3; combos.push("⭐ COSMICUS ×3 BOARD!"); break;
+      case "x2Warriors": selected.filter(c=>c.cls==="warrior").forEach(c=>{powers[c.id]=Math.round((powers[c.id]||0)*2);}); combos.push("🔮 Wobblewick ×2 Warriors!"); break;
+      case "doubleHealers": selected.filter(c=>c.cls==="healer").forEach(c=>{powers[c.id]=Math.round((powers[c.id]||0)*2);}); combos.push("🍄 Chompy ×2 Healers!"); break;
+      case "copyHighest": case "copyHighestCard": powers[h.id]=maxP; combos.push(`🎭 ${h.name} copies ${maxP}!`); break;
+      case "randomMult": const m=[0.5,1,2,3][Math.floor(Math.random()*4)]; powers[h.id]=Math.round((powers[h.id]||0)*m); combos.push(`💥 Grandpa Boom ×${m}!`); break;
+      case "bonusNextToWizard": if(selected.some(c=>c.cls==="wizard")){powers[h.id]=(powers[h.id]||0)+20; combos.push("⚡ Grunt +20 next to Wizard!");} break;
+      case "zapRight30": const idx=selected.findIndex(c=>c.id===h.id); const right=selected[(idx+1)%selected.length]; powers[right.id]=(powers[right.id]||0)+30; combos.push(`⚡ Zappina zaps ${right.name} +30!`); break;
+      case "doubleSelfSteal20": powers[h.id]=(powers[h.id]||0)*2; const v=selected.find(c=>c.id!==h.id); if(v){powers[v.id]=Math.max(0,(powers[v.id]||0)-20);} combos.push("🏴‍☠️ Doubloon ×2 steals 20!"); break;
+    }
+  });
+  const classes=[...new Set(selected.map(h=>h.cls))];
+  if(classes.length===3){mult*=1.5; combos.push("🌈 TRIPLE CLASS ×1.5!");}
+  if(round===5){mult*=1.5; combos.push("👑 BOSS ROUND ×1.5!");}
+  return {total:Math.round(Object.values(powers).reduce((a,b)=>a+b,0)*mult), powers, mult, combos};
+}
+
+function Card({hero, selected, onSelect, small}) {
+  const sz = small ? 82 : 108;
+  return (
+    <div onClick={onSelect} style={{
+      width:sz, flexShrink:0, cursor:"pointer",
+      transform: selected ? "translateY(-12px) scale(1.06)" : "translateY(0) scale(1)",
+      transition:"transform 0.25s cubic-bezier(0.34,1.56,0.64,1)",
+      zIndex: selected?10:1, position:"relative",
+    }}>
+      {selected && <div style={{position:"absolute",inset:-4,borderRadius:18,background:`${hero.color}44`,filter:"blur(5px)",zIndex:-1}}/>}
+      <div style={{
+        borderRadius:16, border:`3px solid ${selected?hero.color:"#1a1a2e"}`,
+        background:`linear-gradient(160deg,${hero.bg},${hero.bg}bb)`,
+        boxShadow: selected?`0 0 0 2px ${hero.color}66, 4px 4px 0 #1a1a2e`:`3px 3px 0 #1a1a2e`,
+        overflow:"hidden", transition:"border-color 0.2s",
+      }}>
+        <div style={{background:CLASS_COLOR[hero.cls], padding:"4px 6px", display:"flex", justifyContent:"space-between", borderBottom:"2px solid #1a1a2e"}}>
+          <span style={{fontFamily:"'Fredoka One'",fontSize:9,color:"white"}}>{EMOJI[hero.cls]} {hero.cls.toUpperCase()}</span>
+          <span style={{fontFamily:"monospace",fontSize:8,color:RARITY_COLOR[hero.rarity],fontWeight:700}}>{hero.rarity[0]}</span>
+        </div>
+        <div style={{padding:"8px 4px 4px", textAlign:"center", fontSize: small?32:42, lineHeight:1}}>
+          {hero.cls==="warrior"?"⚔️":hero.cls==="wizard"?"🧙":hero.cls==="trickster"?"🃏":"🐻"}
+        </div>
+        <div style={{fontFamily:"'Fredoka One'",fontSize:small?9:11,textAlign:"center",color:"#1a1a2e",padding:"0 4px 3px",lineHeight:1.1}}>{hero.name}</div>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"2px 6px 4px",borderTop:"2px solid #1a1a2e",background:hero.bg}}>
+          <span style={{fontFamily:"'Fredoka One'",fontSize:8,color:"#888"}}>PWR</span>
+          <span style={{fontFamily:"'Bangers'",fontSize:small?16:20,color:hero.color,lineHeight:1}}>{hero.effect==="random1to100"?"?":hero.power}</span>
+        </div>
+        {!small && <div style={{padding:"3px 5px 5px",background:"rgba(255,255,255,0.5)",borderTop:"1.5px solid #1a1a2e"}}>
+          <div style={{fontFamily:"'Nunito'",fontSize:8,color:"#555",textAlign:"center",fontWeight:800,lineHeight:1.3}}>{hero.effectText}</div>
+        </div>}
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [screen, setScreen] = useState("home");
+  const [round, setRound] = useState(1);
+  const [hand, setHand] = useState([]);
+  const [selected, setSelected] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [scores, setScores] = useState([]);
+  const [result, setResult] = useState(null);
+  const [rerolled, setRerolled] = useState(false);
+  const [hs, setHs] = useState(()=>{try{return parseInt(localStorage.getItem("bb_hs")||"0");}catch{return 0;}});
+
+  const deal = () => setHand(weightedShuffle());
+
+  const start = () => { setRound(1);setTotal(0);setScores([]);setSelected([]);setRerolled(false);setHand(weightedShuffle());setScreen("game"); };
+
+  const toggle = (h) => setSelected(p => p.some(x=>x.id===h.id)?p.filter(x=>x.id!==h.id):p.length<3?[...p,h]:p);
+
+  const brawl = () => {
+    if(selected.length!==3)return;
+    const r=calcScore(selected,round);
+    setResult(r);
+    setTotal(t=>t+r.total);
+    setScores(s=>[...s,r.total]);
+    setScreen("scoring");
+  };
+
+  const next = () => {
+    const newT = total+(result?.total||0);
+    if(round>=5){
+      if(newT>hs){setHs(newT);try{localStorage.setItem("bb_hs",String(newT));}catch{}}
+      setScreen("results");
+    } else {
+      setRound(r=>r+1);setSelected([]);deal();setScreen("game");
+    }
+  };
+
+  const BG = "linear-gradient(160deg,#FFFBF0,#FFF0D0)";
+
+  if(screen==="home") return (
+    <div style={{height:"100%",background:BG,display:"flex",flexDirection:"column",alignItems:"center",padding:"32px 20px 28px",gap:14,overflowY:"auto"}}>
+      <div style={{textAlign:"center"}}>
+        <div style={{fontFamily:"'Fredoka One'",fontSize:12,color:"#FF6B35",letterSpacing:"0.3em",marginBottom:8}}>✦ CARD GAME ✦</div>
+        <div style={{fontFamily:"'Bangers'",fontSize:72,letterSpacing:"0.06em",lineHeight:0.88,color:"#1a1a2e",textShadow:"5px 5px 0 #FF6B35,7px 7px 0 #1a1a2e",marginBottom:8}}>BRAWL<br/>BUNCH</div>
+        <div style={{fontFamily:"'Fredoka One'",fontSize:13,color:"#888"}}>20 HEROES · 5 ROUNDS · COMBO CHAOS</div>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(5,1fr)",gap:6,width:"100%"}}>
+        {HEROES.slice(0,5).map(h=>(
+          <div key={h.id} style={{background:h.bg,border:`2.5px solid ${h.color}`,borderRadius:10,padding:"8px 4px",textAlign:"center",boxShadow:`2px 2px 0 #1a1a2e`}}>
+            <div style={{fontSize:24}}>{h.cls==="warrior"?"⚔️":h.cls==="wizard"?"🧙":h.cls==="trickster"?"🃏":"🐻"}</div>
+            <div style={{fontFamily:"'Fredoka One'",fontSize:8,color:"#1a1a2e",lineHeight:1.1}}>{h.name}</div>
+            <div style={{fontFamily:"'Bangers'",fontSize:16,color:h.color}}>{h.power}</div>
+          </div>
+        ))}
+      </div>
+      <div style={{display:"flex",gap:10,width:"100%"}}>
+        {[["BEST",hs>0?hs.toLocaleString():"—","#FF6B35"],["HEROES","20","#6c5ce7"],["ROUNDS","5","#6BCB77"]].map(([l,v,c])=>(
+          <div key={l} style={{flex:1,background:"white",border:"3px solid #1a1a2e",borderRadius:14,padding:"10px 4px",textAlign:"center",boxShadow:"3px 3px 0 #1a1a2e"}}>
+            <div style={{fontFamily:"'Fredoka One'",fontSize:10,color:"#888"}}>{l}</div>
+            <div style={{fontFamily:"'Bangers'",fontSize:24,color:c,letterSpacing:"0.04em"}}>{v}</div>
+          </div>
+        ))}
+      </div>
+      <div style={{background:"white",border:"2.5px solid #1a1a2e",borderRadius:14,padding:"12px 16px",width:"100%",boxShadow:"3px 3px 0 #1a1a2e"}}>
+        <div style={{fontFamily:"'Fredoka One'",fontSize:13,color:"#1a1a2e",marginBottom:6}}>HOW TO PLAY</div>
+        {["5 random heroes appear each round","Pick your best 3 heroes","Their abilities chain together for COMBOS","5 rounds · Boss round at the end · Chase your best score!"].map((t,i)=>(
+          <div key={i} style={{fontFamily:"'Nunito'",fontSize:12,color:"#555",fontWeight:700,padding:"3px 0",borderBottom:i<3?"1px dashed rgba(0,0,0,0.08)":"none"}}>{"✦ "+t}</div>
+        ))}
+      </div>
+      <button onClick={start} style={{width:"100%",background:"#FF6B35",border:"4px solid #1a1a2e",borderRadius:20,padding:"17px 0",fontFamily:"'Bangers'",fontSize:26,color:"white",letterSpacing:"0.15em",boxShadow:"6px 6px 0 #1a1a2e",cursor:"pointer",WebkitTapHighlightColor:"transparent"}}>
+        ▶ START BRAWLING!
+      </button>
+    </div>
+  );
+
+  if(screen==="game") return (
+    <div style={{height:"100%",background:BG,display:"flex",flexDirection:"column",padding:"16px 12px",gap:8,overflow:"hidden"}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+        <div style={{display:"flex",gap:5}}>
+          {[1,2,3,4,5].map(i=>(
+            <div key={i} style={{width:10,height:10,borderRadius:3,background:i<=round?"#FF6B35":"rgba(0,0,0,0.1)",border:"2px solid #1a1a2e",boxShadow:i<=round?"0 0 4px #FF6B3566":"none"}}/>
+          ))}
+        </div>
+        <span style={{fontFamily:"'Fredoka One'",fontSize:11,color:"#888"}}>ROUND {round}/5{round===5?" 👑":""}</span>
+        <span style={{fontFamily:"'Bangers'",fontSize:24,color:"#1a1a2e",letterSpacing:"0.04em"}}>{total.toLocaleString()}</span>
+      </div>
+
+      <div style={{background:"white",border:"2.5px solid #1a1a2e",borderRadius:12,padding:"7px 12px",textAlign:"center",boxShadow:"3px 3px 0 #1a1a2e"}}>
+        <span style={{fontFamily:"'Fredoka One'",fontSize:13,color:selected.length<3?"#FF6B35":"#3d9e47"}}>
+          {selected.length<3?`👆 Pick ${3-selected.length} more hero${3-selected.length!==1?"es":""}!`:"✅ Ready to brawl!"}
+        </span>
+      </div>
+
+      <div style={{display:"flex",gap:7,justifyContent:"center",flex:1,alignItems:"center",overflow:"hidden"}}>
+        {hand.map(h=><Card key={h.id} hero={h} selected={selected.some(s=>s.id===h.id)} onSelect={()=>toggle(h)} small={false}/>)}
+      </div>
+
+      {selected.length>0 && (
+        <div style={{background:"white",border:"2.5px solid #1a1a2e",borderRadius:12,padding:"7px 10px",boxShadow:"3px 3px 0 #1a1a2e"}}>
+          <div style={{fontFamily:"'Fredoka One'",fontSize:10,color:"#888",marginBottom:5}}>YOUR TEAM ({selected.length}/3)</div>
+          <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
+            {selected.map(h=>(
+              <div key={h.id} onClick={()=>toggle(h)} style={{background:h.bg,border:`2.5px solid ${h.color}`,borderRadius:10,padding:"4px 10px",display:"flex",alignItems:"center",gap:5,cursor:"pointer",boxShadow:`2px 2px 0 #1a1a2e`}}>
+                <span style={{fontSize:16}}>{h.cls==="warrior"?"⚔️":h.cls==="wizard"?"🧙":h.cls==="trickster"?"🃏":"🐻"}</span>
+                <span style={{fontFamily:"'Fredoka One'",fontSize:11,color:"#1a1a2e"}}>{h.name}</span>
+                <span style={{fontFamily:"'Bangers'",fontSize:15,color:h.color}}>{h.effect==="random1to100"?"?":h.power}</span>
+                <span style={{fontSize:10,color:"#aaa"}}>✕</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {!rerolled && (
+        <button onClick={()=>{deal();setSelected([]);setRerolled(true);}} style={{background:"#f9ca24",border:"2.5px solid #1a1a2e",borderRadius:10,padding:"8px 0",fontFamily:"'Fredoka One'",fontSize:13,color:"#1a1a2e",boxShadow:"3px 3px 0 #1a1a2e",cursor:"pointer"}}>
+          🔀 Reroll hand (once per run)
+        </button>
+      )}
+
+      <button onClick={brawl} disabled={selected.length!==3} style={{
+        background:selected.length===3?"#FF6B35":"rgba(0,0,0,0.08)",
+        border:`3.5px solid ${selected.length===3?"#1a1a2e":"rgba(0,0,0,0.15)"}`,
+        borderRadius:18,padding:"15px 0",
+        fontFamily:"'Bangers'",fontSize:22,
+        color:selected.length===3?"white":"rgba(0,0,0,0.25)",
+        boxShadow:selected.length===3?"5px 5px 0 #1a1a2e":"none",
+        cursor:selected.length===3?"pointer":"not-allowed",
+        letterSpacing:"0.15em",transition:"all 0.15s",
+      }}>
+        {selected.length===3?"⚔️ BRAWL!":selected.length===0?"Select 3 heroes to brawl!":`Select ${3-selected.length} more hero${3-selected.length!==1?"es":""}...`}
+      </button>
+    </div>
+  );
+
+  if(screen==="scoring") return (
+    <div style={{height:"100%",background:round===5?"linear-gradient(160deg,#fffae6,#fff4cc)":BG,display:"flex",flexDirection:"column",alignItems:"center",padding:"24px 16px",gap:10,overflowY:"auto"}}>
+      {round===5 && <div style={{fontFamily:"'Bangers'",fontSize:16,color:"#f9ca24",letterSpacing:"0.2em",textShadow:"1px 1px 0 #1a1a2e"}}>👑 BOSS ROUND!</div>}
+      <div style={{fontFamily:"'Fredoka One'",fontSize:12,color:"#888",letterSpacing:"0.15em"}}>ROUND {round} SCORE</div>
+      <div style={{fontFamily:"'Bangers'",fontSize:80,color:"#FF6B35",letterSpacing:"0.04em",lineHeight:1,textShadow:"5px 5px 0 rgba(255,107,53,0.25)",animation:"pop 0.5s cubic-bezier(0.34,1.56,0.64,1)"}}>
+        +{result.total.toLocaleString()}
+      </div>
+      <style>{`@keyframes pop{from{transform:scale(0.2);opacity:0}to{transform:scale(1);opacity:1}}`}</style>
+      {result.mult>1 && <div style={{background:"#FFD93D",border:"3px solid #1a1a2e",borderRadius:20,padding:"6px 18px",fontFamily:"'Bangers'",fontSize:20,color:"#1a1a2e",boxShadow:"3px 3px 0 #1a1a2e"}}>×{result.mult.toFixed(1)} MULTIPLIER!</div>}
+      <div style={{background:"white",border:"2.5px solid #1a1a2e",borderRadius:14,padding:"12px 14px",width:"100%",boxShadow:"3px 3px 0 #1a1a2e"}}>
+        <div style={{fontFamily:"'Fredoka One'",fontSize:11,color:"#888",marginBottom:8}}>HERO SCORES</div>
+        {selected.map(h=>(
+          <div key={h.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"5px 0",borderBottom:"1.5px dashed rgba(0,0,0,0.08)"}}>
+            <div style={{display:"flex",alignItems:"center",gap:8}}>
+              <span style={{fontSize:20}}>{h.cls==="warrior"?"⚔️":h.cls==="wizard"?"🧙":h.cls==="trickster"?"🃏":"🐻"}</span>
+              <span style={{fontFamily:"'Fredoka One'",fontSize:13,color:"#1a1a2e"}}>{h.name}</span>
+            </div>
+            <span style={{fontFamily:"'Bangers'",fontSize:22,color:h.color}}>{result.powers[h.id]||0}</span>
+          </div>
+        ))}
+      </div>
+      {result.combos.length>0 && (
+        <div style={{background:"rgba(255,107,53,0.06)",border:"2.5px solid #FF6B35",borderRadius:12,padding:"10px 14px",width:"100%"}}>
+          <div style={{fontFamily:"'Fredoka One'",fontSize:11,color:"#FF6B35",marginBottom:5}}>🔥 COMBOS FIRED!</div>
+          {result.combos.map((c,i)=><div key={i} style={{fontFamily:"'Nunito'",fontSize:12,color:"#444",fontWeight:800,padding:"2px 0"}}>{c}</div>)}
+        </div>
+      )}
+      <button onClick={next} style={{width:"100%",background:"#1a1a2e",border:"3px solid #1a1a2e",borderRadius:18,padding:"16px 0",fontFamily:"'Bangers'",fontSize:20,color:"white",letterSpacing:"0.15em",boxShadow:"4px 4px 0 #FF6B35",cursor:"pointer",marginTop:"auto"}}>
+        {round<5?`▶ ROUND ${round+1}`:"🏁 SEE FINAL SCORE"}
+      </button>
+    </div>
+  );
+
+  if(screen==="results") {
+    const isNew = total>hs;
+    return (
+      <div style={{height:"100%",background:BG,display:"flex",flexDirection:"column",alignItems:"center",padding:"24px 16px",gap:10,overflowY:"auto"}}>
+        <div style={{fontFamily:"'Fredoka One'",fontSize:12,color:"#FF6B35",letterSpacing:"0.3em"}}>✦ BRAWL COMPLETE ✦</div>
+        {isNew && <div style={{background:"#FFD93D",border:"3px solid #1a1a2e",borderRadius:20,padding:"6px 20px",fontFamily:"'Bangers'",fontSize:18,color:"#1a1a2e",boxShadow:"3px 3px 0 #1a1a2e",letterSpacing:"0.1em"}}>🏆 NEW BEST SCORE!</div>}
+        <div style={{fontFamily:"'Bangers'",fontSize:76,color:"#1a1a2e",letterSpacing:"0.04em",lineHeight:1,textShadow:"5px 5px 0 #FF6B35",animation:"pop 0.6s cubic-bezier(0.34,1.56,0.64,1)"}}>
+          {total.toLocaleString()}
+        </div>
+        <div style={{background:"white",border:"2.5px solid #1a1a2e",borderRadius:14,padding:"12px 14px",width:"100%",boxShadow:"3px 3px 0 #1a1a2e"}}>
+          <div style={{fontFamily:"'Fredoka One'",fontSize:11,color:"#888",marginBottom:8}}>ROUND BREAKDOWN</div>
+          {scores.map((s,i)=>(
+            <div key={i} style={{display:"flex",justifyContent:"space-between",padding:"5px 0",borderBottom:i<scores.length-1?"1.5px dashed rgba(0,0,0,0.08)":"none"}}>
+              <span style={{fontFamily:"'Fredoka One'",fontSize:13,color:i===4?"#c8a800":"#888"}}>Round {i+1}{i===4?" 👑 BOSS":""}</span>
+              <span style={{fontFamily:"'Bangers'",fontSize:20,color:i===4?"#c8a800":"#FF6B35"}}>{s.toLocaleString()}</span>
+            </div>
+          ))}
+          <div style={{display:"flex",justifyContent:"space-between",paddingTop:8,marginTop:4,borderTop:"2.5px solid #1a1a2e"}}>
+            <span style={{fontFamily:"'Fredoka One'",fontSize:14,color:"#1a1a2e"}}>TOTAL</span>
+            <span style={{fontFamily:"'Bangers'",fontSize:24,color:"#FF6B35"}}>{total.toLocaleString()}</span>
+          </div>
+        </div>
+        {hs>0 && !isNew && <div style={{fontFamily:"'Fredoka One'",fontSize:13,color:"#888",textAlign:"center"}}>Personal Best: <span style={{color:"#FF6B35",fontWeight:700}}>{hs.toLocaleString()}</span></div>}
+        <button onClick={start} style={{width:"100%",background:"#FF6B35",border:"4px solid #1a1a2e",borderRadius:20,padding:"17px 0",fontFamily:"'Bangers'",fontSize:24,color:"white",letterSpacing:"0.15em",boxShadow:"6px 6px 0 #1a1a2e",cursor:"pointer",marginTop:"auto"}}>
+          ▶ BRAWL AGAIN!
+        </button>
+        <button onClick={()=>setScreen("home")} style={{width:"100%",background:"white",border:"2.5px solid #1a1a2e",borderRadius:14,padding:"12px 0",fontFamily:"'Fredoka One'",fontSize:14,color:"#888",boxShadow:"3px 3px 0 #1a1a2e",cursor:"pointer"}}>
+          ← Main Menu
+        </button>
+      </div>
+    );
+  }
+  return null;
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
